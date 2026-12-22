@@ -45,12 +45,18 @@ manifest = {
     'start_url': '/', 'scope': '/', 'display': 'standalone',
     'background_color': '#ffffff', 'theme_color': '#7300c3', 'lang': 'en',
     'icons': [
+        {'src': '/android-chrome-192x192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+        {'src': '/android-chrome-512x512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+        {'src': '/maskable-192x192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'maskable'},
+        {'src': '/maskable-512x512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
         {'src': '/apple-touch-icon.png', 'sizes': '180x180', 'type': 'image/png'},
         {'src': '/favicon-32x32.png', 'sizes': '32x32', 'type': 'image/png'},
         {'src': '/favicon-16x16.png', 'sizes': '16x16', 'type': 'image/png'},
     ],
 }
-(web / 'manifest.webmanifest').write_text(json.dumps(manifest, separators=(',', ':')) + '\n')
+manifest_text = json.dumps(manifest, separators=(',', ':')) + '\n'
+(web / 'manifest.webmanifest').write_text(manifest_text)
+(web / 'site.webmanifest').write_text(manifest_text)
 html = index.read_text()
 if html.count('</body>') != 1:
     sys.exit('Unexpected upstream HTML shell')
