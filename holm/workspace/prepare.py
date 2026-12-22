@@ -92,6 +92,51 @@ for file in ['Overview.tsx', 'setSessionReport.ts', 'reports/CustomReport.tsx']:
 # Login always lands on the file manager. Ordinary reloads of an open budget
 # can still resume it; visiting Files never changes the saved selection.
 replace(client + 'components/App.tsx', "const budgetId = await send('get-last-opened-backup');", "const budgetId = window.location.pathname === '/files' ? null : await send('get-last-opened-backup');")
+# A small Holm-only sidebar affordance makes it obvious how to get back to the
+# Files picker without relying on the logo-only Switch file control.
+sidebar = client + 'components/sidebar/SidebarHeader.tsx'
+replace(sidebar, "import { useDispatch } from '#redux';", "import { useDispatch } from '#redux';\nimport { useNavigate } from '#hooks/useNavigate';")
+replace(sidebar, "  const dispatch = useDispatch();\n  const [isEditingName, setIsEditingName] = useState(false);", "  const dispatch = useDispatch();\n  const navigate = useNavigate();\n  const [isEditingName, setIsEditingName] = useState(false);")
+replace(sidebar, '''      <View style={{ position: 'relative', minWidth: 0, flex: 1 }}>
+        <SidebarBudgetName
+          isEditing={isEditingName}
+          onEditingChange={setIsEditingName}
+        />
+        <View style={{ visibility: isEditingName ? 'hidden' : undefined }}>
+          <SyncStatusLine />
+        </View>
+      </View>''', '''      <View style={{ position: 'relative', minWidth: 0, flex: 1 }}>
+        <SidebarBudgetName
+          isEditing={isEditingName}
+          onEditingChange={setIsEditingName}
+        />
+        <View style={{ visibility: isEditingName ? 'hidden' : undefined }}>
+          <SyncStatusLine />
+        </View>
+      </View>
+      {!isEditingName && (
+        <Button
+          variant="bare"
+          aria-label={t('Open files')}
+          className={css({
+            color: theme.sidebarItemText,
+            fontSize: 12,
+            fontWeight: 600,
+            backgroundColor: 'transparent',
+            '&[data-hovered], &[data-focus-visible]': {
+              backgroundColor: theme.sidebarControlBackground,
+            },
+          })}
+          style={{ padding: `${spacing.xs}px ${spacing.sm}px`, flexShrink: 0 }}
+          onPress={() => {
+            window.history.replaceState(window.history.state, '', '/files');
+            navigate('/files', { replace: true });
+            void dispatch(closeBudget());
+          }}
+        >
+          {t('Files')}
+        </Button>
+      )}''')
 manager = client + 'components/manager/ManagementApp.tsx'
 replace(manager, "import { WelcomeScreen } from './WelcomeScreen';\n", '')
 replace(manager, '''                {files && files.length > 0 ? (
