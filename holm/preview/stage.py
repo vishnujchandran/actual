@@ -39,13 +39,31 @@ for ext in ['css', 'js']:
     (web / name).write_bytes(data)
     assets.append(name)
 index = web / 'index.html'
+manifest = {
+    'name': 'Actual Budget', 'short_name': 'Actual',
+    'description': 'A personal envelope budgeting app.',
+    'start_url': '/', 'scope': '/', 'display': 'standalone',
+    'background_color': '#ffffff', 'theme_color': '#7300c3', 'lang': 'en',
+    'icons': [
+        {'src': '/apple-touch-icon.png', 'sizes': '180x180', 'type': 'image/png'},
+        {'src': '/favicon-32x32.png', 'sizes': '32x32', 'type': 'image/png'},
+        {'src': '/favicon-16x16.png', 'sizes': '16x16', 'type': 'image/png'},
+    ],
+}
+(web / 'manifest.webmanifest').write_text(json.dumps(manifest, separators=(',', ':')) + '\n')
 html = index.read_text()
 if html.count('</body>') != 1:
     sys.exit('Unexpected upstream HTML shell')
+if '</head>' not in html:
+    sys.exit('Unexpected upstream head')
+html = html.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"></head>')
 html = html.replace('</body>', (src / 'account.html').read_text() + f'<link rel="stylesheet" href="/{assets[0]}"><script type="module" src="/{assets[1]}"></script></body>')
 (out / 'api/workspace.html').write_text(html)
 stage_share_card = runpy.run_path(str(src.parent / 'social/share_card.py'))['stage_share_card']
 welcome = stage_share_card(out, src / 'welcome.html')
+icon_links = '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=actual"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=actual"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=actual">'
+welcome = welcome.replace('<link rel="icon" href="/favicon.ico">', icon_links + '<link rel="icon" href="/favicon.ico?v=actual">')
+welcome = welcome.replace('</head>', '</head>' if 'rel="manifest"' in welcome else icon_links + '</head>')
 # An exact web/index.html bypasses the Fetch handler. Serve the guest page
 # from api/welcome.html so / can also redirect existing sessions to /files.
 index.unlink()
